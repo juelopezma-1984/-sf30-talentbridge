@@ -7,3 +7,34 @@ Data Storage	5.0 MB	68 KB	1%
 File Storage	20.0 MB	0 B	0%
 Big Object Storage	1,000,000	0	0%
 # What I learned: Revisit org name edit and account creation.
+
+## Day 2: Job Openings
+
+**Client need:** TalentBridge's clients send job openings by email, and openings get lost. They need one place for every opening, with its client, required experience and status.
+
+### What I built
+- Custom object **Job Opening** (`Job_Opening__c`), record name **Job Title** (Text)
+  - Allow Reports, Allow Activities and Allow Search on, with a custom tab
+- Fields:
+  - **Client** (`Client__c`): Lookup to Account
+  - **Status** (`Status__c`): Picklist (Open, On Hold, Closed), default Open
+  - **Min Experience** (`Min_Experience__c`): Number(2, 1), in years
+- Records:
+  - Salesforce Developer: Nimbus Software, Open, 2 years
+  - QA Engineer: Orbit Fintech, Open, 1 year
+  - Java Lead: Nimbus Software, Closed, 6 years
+- List view **Open Jobs**: Status = Open, columns Job Title, Client, Min Experience
+- Checked the Job Openings related list on the Nimbus Software account
+
+### Problem and fix
+The openings didn't show on the Nimbus Software account at first. Setting the Client lookup on each opening filled in the related list.
+
+### Key learning
+Create a custom object when the business needs to track something the standard objects don't cover, like a job opening.
+
+### Bonus
+- **Label vs API name:** the label is what users see and can change anytime; the API name (ending in `__c`) is what code, formulas and integrations reference, so it should stay stable.
+- **Why Allow Activities?** To be answered on Day 6.
+
+### Screenshots
+_Add Day 2 screenshots here._
