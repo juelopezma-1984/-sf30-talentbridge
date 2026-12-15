@@ -36,5 +36,14 @@ Create a custom object when the business needs to track something the standard o
 - **Label vs API name:** the label is what users see and can change anytime; the API name (ending in `__c`) is what code, formulas and integrations reference, so it should stay stable.
 - **Why Allow Activities?** To be answered on Day 6.
 
-### Screenshots
-_Add Day 2 screenshots here._
+## Day 3: Candidates and Applications
+
+Built a many-to-many model between Candidate and Job Opening using the Application junction object.
+
+- Candidate__c: Email, Phone, Total Experience (Number 2,1)
+- Application__c: auto number APP-{0000}, master-detail to Job Opening and Candidate, Stage picklist (default Applied)
+- Job Opening: Applicant Count roll-up summary (COUNT of Applications)
+
+Test data: Priya Sharma, Arjun Reddy, and Sneha Rao. QA Engineer shows an Applicant Count of 2.
+
+Key learning: roll-up summaries require master-detail. Job Opening relates to Account by lookup, so Account can't roll up Job Openings.
