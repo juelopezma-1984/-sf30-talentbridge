@@ -47,3 +47,11 @@ Built a many-to-many model between Candidate and Job Opening using the Applicati
 Test data: Priya Sharma, Arjun Reddy, and Sneha Rao. QA Engineer shows an Applicant Count of 2.
 
 Key learning: roll-up summaries require master-detail. Job Opening relates to Account by lookup, so Account can't roll up Job Openings.
+
+## Day 4: Rules That Protect the Data
+
+- Experience_Not_Negative (Candidate): Total_Experience__c < 0. Error: "Experience cannot be negative."
+- Job_Must_Be_Open (Application): AND(ISNEW(), ISPICKVAL(Job_Opening__r.Status__c, "Closed")). Error: "This job is closed and cannot take new applications."
+- Meets Experience (Application, checkbox formula): Candidate__r.Total_Experience__c >= Job_Opening__r.Min_Experience__c
+
+Tests: a negative experience value was blocked, a new application to the closed Java Lead job was blocked, and Priya and Arjun meet the experience minimum while Sneha does not.
