@@ -55,3 +55,18 @@ Key learning: roll-up summaries require master-detail. Job Opening relates to Ac
 - Meets Experience (Application, checkbox formula): Candidate__r.Total_Experience__c >= Job_Opening__r.Min_Experience__c
 
 Tests: a negative experience value was blocked, a new application to the closed Java Lead job was blocked, and Priya and Arjun meet the experience minimum while Sneha does not.
+
+## Day 5: Recruiters and Hiring Managers
+
+Client need: hiring managers can view applications for their jobs, but only recruiters can change an application's Stage.
+
+Built:
+- Hiring Manager user, Standard User profile
+- Stage field on Application__c: visible and read-only for Standard User
+- TB Hiring Manager permission set: Read on Job_Opening__c, Candidate__c, Application__c
+- TB Recruiter permission set: Read, Create, Edit on all three objects, Edit access on Stage
+
+Tested:
+- Logged in as Hiring Manager: Applications open, Stage is read-only
+- Assigned TB Recruiter: Stage becomes editable
+- Removed TB Recruiter: Stage is read-only again
