@@ -70,3 +70,24 @@ Tested:
 - Logged in as Hiring Manager: Applications open, Stage is read-only
 - Assigned TB Recruiter: Stage becomes editable
 - Removed TB Recruiter: Stage is read-only again
+
+- ## Day 6: Interview Reminders with Flow
+
+Client need: when an application reaches Interview, the job's recruiter gets a task to schedule the interview within two days.
+
+Built:
+- Record-triggered Flow "Interview Reminder" on Application__c
+- Trigger: created or updated, Stage__c equals Interview, only when a record is updated to meet the condition
+- Optimized for Actions and Related Records
+- Create Records: Task with Subject "Schedule interview", Priority High, Related To {!$Record.Id}
+- Assigned To {!$Record.Job_Opening__r.OwnerId}, since Application has no owner of its own
+- Due date from a Date formula resource: TODAY() + 2
+
+Tested:
+- Moved Priya's application to Interview: High-priority task due in two days appears under Activity (needs Allow Activities from Day 3)
+- Saved again without changes: no second task, because the flow only runs when Stage changes into Interview
+
+Bonus:
+- Debug on Arjun's application (Stage: Applied): no task, because the record doesn't meet the Stage = Interview condition
+
+
