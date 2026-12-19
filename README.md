@@ -71,7 +71,7 @@ Tested:
 - Assigned TB Recruiter: Stage becomes editable
 - Removed TB Recruiter: Stage is read-only again
 
-- ## Day 6: Interview Reminders with Flow
+## Day 6: Interview Reminders with Flow
 
 Client need: when an application reaches Interview, the job's recruiter gets a task to schedule the interview within two days.
 
@@ -90,4 +90,27 @@ Tested:
 Bonus:
 - Debug on Arjun's application (Stage: Applied): no task, because the record doesn't meet the Stage = Interview condition
 
+## Day 7: Import Day: Your First Apex
 
+Client need: TalentBridge sent three new candidates for the Salesforce Developer job and wants them added today.
+
+Built:
+- Anonymous Apex in the Developer Console that builds a list of three Candidate__c records: Rahul (2 years), Anita (4 years), Kiran (-1 years)
+- Database.insert(people, false), so valid rows save even when one row fails
+- A loop over the Database.SaveResult[] that uses isSuccess() and getErrors() to log each failed row
+- A query for the Salesforce Developer Job_Opening__c and an Application__c for every candidate that got an Id
+
+Tested:
+- First run with a plain `insert people;` failed with a DmlException on row 2 (Experience cannot be negative, the Day 4 rule) and saved no candidates
+- Second run: debug log shows "Kiran Kumar: Experience cannot be negative" and "2 applications created"
+- Salesforce Developer Applicant Count reads 3
+- Added Kiran by hand with 1 year of experience
+
+Problem and fix: the import stopped on Kiran's -1 experience, and because a plain insert is all or nothing, Rahul and Anita weren't saved either. Switching to Database.insert(people, false) saved the valid rows, reported Kiran's error, and created their applications.
+
+Key learning: a plain insert is all or nothing; Database.insert with allOrNone false gives partial success and says exactly which rows failed and why.
+
+Bonus (incident note for TalentBridge):
+- What failed: the candidate import stopped on Kiran's row because his experience was entered as -1.
+- Why nothing saved: a plain insert rolls back the whole batch when any row fails.
+- What changed: the import now saves valid rows, reports bad ones, and Kiran was added by hand with 1 year.
