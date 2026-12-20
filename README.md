@@ -114,3 +114,18 @@ Bonus (incident note for TalentBridge):
 - What failed: the candidate import stopped on Kiran's row because his experience was entered as -1.
 - Why nothing saved: a plain insert rolls back the whole batch when any row fails.
 - What changed: the import now saves valid rows, reports bad ones, and Kiran was added by hand with 1 year.
+
+## Day 8: Duplicate Candidates
+
+**Client need:** Recruiters were adding the same candidate twice, sometimes with the email in capitals, and then calling people twice.
+
+**What I built:**
+- Apex class `CandidateDuplicates` (public with sharing)
+- `byEmail(List<Candidate__c>)` returns `Map<String, List<Candidate__c>>`, keyed on `Email__c.trim().toLowerCase()`, skipping blank emails
+- `duplicateEmails(List<Candidate__c>)` returns a `Set<String>` of emails with more than one candidate
+
+**How I tested it:** Added a "Priya S" candidate using Priya Sharma's email in capitals. Ran `SELECT Id, Name, Email__c FROM Candidate__c` in Execute Anonymous, passed the list to `CandidateDuplicates.duplicateEmails`, and checked that the debug log showed Priya's email once: `{priyasharma@email.com}`. Deleted the test record afterwards, since Day 10 needs unique emails.
+
+**Problem and fix:** No problems this time. The class worked on the first run.
+
+**Key learning:** A Map is the right tool for grouping records by a key. A Set returns each duplicate email once, with no repeats.
