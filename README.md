@@ -129,3 +129,24 @@ Bonus (incident note for TalentBridge):
 **Problem and fix:** No problems this time. The class worked on the first run.
 
 **Key learning:** A Map is the right tool for grouping records by a key. A Set returns each duplicate email once, with no repeats.
+
+## Day 9: Questions the Client Asks
+
+**Client need:** TalentBridge wants a Monday report that answers three questions: which open jobs have no applicants, how many applications sit at each stage, and who is interviewing, for which client.
+
+**What I built:**
+- Filter query: open Job_Opening__c records where Applicant_Count__c = 0, with Client__r.Name
+- Child-to-parent query: Application__c in the Interview stage with Candidate__r.Name, Job_Opening__r.Name and Job_Opening__r.Client__r.Name
+- Parent-to-child subquery: each Job_Opening__c with its Applications__r (Name, Stage__c, Candidate__r.Name)
+- Apex AggregateResult loop: COUNT(Id) grouped by Stage__c, printed to the debug log
+- Bonus: candidates with Total_Experience__c >= :minYears using a bind variable
+
+**How I tested it:**
+- Open jobs with no applicants: 0 rows, because every open job has applicants (Salesforce Developer and QA Engineer)
+- Interview stage: 1 row, APP-0001, Priya Sharma, Salesforce Developer
+- Jobs with applications: 3 rows; Java Lead has none, since it's closed
+- Ran the count-by-stage loop in Execute Anonymous and read the counts in the debug log
+
+**Problem and fix:** Two hiccups. My count-by-stage loop failed in the Query Editor with "The query has to start with 'FIND' or 'SELECT'", because Apex code has to run in Execute Anonymous, so I moved it there. And the Query Editor showed the client name two levels up as [object Object]; printing Job_Opening__r.Client__r.Name with System.debug showed the real name.
+
+**Key learning:** Relationships go both ways in SOQL. Use dot notation with __r to reach a parent, and a subquery on the child relationship name to pull children. Bind variables keep user input out of the query string, which makes them safer than building the query by hand.
