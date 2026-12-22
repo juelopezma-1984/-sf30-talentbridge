@@ -150,3 +150,22 @@ Bonus (incident note for TalentBridge):
 **Problem and fix:** Two hiccups. My count-by-stage loop failed in the Query Editor with "The query has to start with 'FIND' or 'SELECT'", because Apex code has to run in Execute Anonymous, so I moved it there. And the Query Editor showed the client name two levels up as [object Object]; printing Job_Opening__r.Client__r.Name with System.debug showed the real name.
 
 **Key learning:** Relationships go both ways in SOQL. Use dot notation with __r to reach a parent, and a subquery on the child relationship name to pull children. Bind variables keep user input out of the query string, which makes them safer than building the query by hand.
+
+## Day 10: The Client Sends the Sheet Again
+
+**Client need:** TalentBridge gets candidate lists from job fairs. Some people are new and some already exist with old details. Insert alone creates duplicates, and update alone skips new people.
+
+**What I built:**
+- Candidate Email set as an External ID (one record per email)
+- Apex upsert of the sheet with `Database.upsert(sheet, Candidate__c.Email__c, false)`, reading each `Database.UpsertResult` to log "created" or "updated"
+- Bulk update: all Applied applications for QA Engineer moved to Screening (one query, one loop, one update)
+- Delete and undelete: removed Meena, checked the Recycle Bin, then restored her in Apex with a query ending in `ALL ROWS`
+
+**How I tested it:**
+- Debug log: "Rahul Verma -> updated" (experience now 2.5) and "Meena Iyer -> created"
+- Debug log: "2 applications moved to Screening"
+- Meena Iyer showed in My Recycle Bin after the delete, and the debug log showed "Meena Iyer restored" after the undelete
+
+**Problem and fix:** In the bonus I recreated Priya S with Priya Sharma's email and upserted Priya. It failed with "Email: more than one record found for external id field", because an upsert needs each external ID to match at most one record. Deleting Priya S fixed it, so every email points to one candidate again.
+
+**Key learning:** Upsert matches on an external ID and inserts or updates in one call, which keeps repeat imports free of duplicates. A normal query skips deleted records, so undelete needs ALL ROWS.
