@@ -169,3 +169,24 @@ Bonus (incident note for TalentBridge):
 **Problem and fix:** In the bonus I recreated Priya S with Priya Sharma's email and upserted Priya. It failed with "Email: more than one record found for external id field", because an upsert needs each external ID to match at most one record. Deleting Priya S fixed it, so every email points to one candidate again.
 
 **Key learning:** Upsert matches on an external ID and inserts or updates in one call, which keeps repeat imports free of duplicates. A normal query skips deleted records, so undelete needs ALL ROWS.
+
+## Day 11: Hitting the Limits
+
+**Client need:** TalentBridge is growing and 150 candidates can arrive at once. The code has to handle bulk loads without breaking Salesforce governor limits.
+
+**What I built:**
+- A load script that creates a "Bulk Test Job" for Orbit Fintech, 150 "Load Test" candidates and 150 applications, with one insert per object
+- A deliberately bad report that queries Candidate__c inside the Application__c loop
+- A bulk-safe version using one query with Candidate__r.Total_Experience__c
+- A debug line comparing Limits.getQueries() with Limits.getLimitQueries()
+- Bonus: a Set of candidate Ids, one query into a Map<Id, Candidate__c>, and a lookup per application
+
+**How I tested it:**
+- Load script: 1 SOQL query, 3 DML statements, 301 DML rows
+- Bad version: "System.LimitException: Too many SOQL queries: 101"
+- Relationship-query fix: "Queries used: 1 of 100"
+- Set and Map bonus: "Queries used: 2 of 100" (one for applications, one for candidates, however many rows)
+
+**Problem and fix:** The previous developer's report ran a Candidate query inside the Application loop, so 150 applications meant one query each, and it stopped with "System.LimitException: Too many SOQL queries: 101". I replaced the loop query with one relationship query on Candidate__r.Total_Experience__c, which brought it down to 1 query.
+
+**Key learning:** Code that works for 3 records can fail for 150. Keep queries and DML out of loops and use relationship queries or a Set plus Map to fetch related data once. The Map version fits when the related records are needed in several places or don't come through the records being looped over.
