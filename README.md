@@ -190,3 +190,24 @@ Bonus (incident note for TalentBridge):
 **Problem and fix:** The previous developer's report ran a Candidate query inside the Application loop, so 150 applications meant one query each, and it stopped with "System.LimitException: Too many SOQL queries: 101". I replaced the loop query with one relationship query on Candidate__r.Total_Experience__c, which brought it down to 1 query.
 
 **Key learning:** Code that works for 3 records can fail for 150. Keep queries and DML out of loops and use relationship queries or a Set plus Map to fetch related data once. The Map version fits when the related records are needed in several places or don't come through the records being looped over.
+
+## Day 12: Your First Trigger
+
+**Client need:** A candidate must not apply twice for the same job, and a job should close automatically once someone is hired. Validation rules can't check other records, so this needs an Apex trigger.
+
+**What I built:**
+- `ApplicationTrigger` on `Application__c` (before insert, after update). It holds no logic and only calls the handler.
+- `ApplicationTriggerHandler.blockDuplicates`: collects candidate IDs, queries their existing applications, builds `Candidate__c|Job_Opening__c` keys, and calls `addError` on any match. New keys are added as they're checked, so duplicates inside the same batch are caught too.
+- `ApplicationTriggerHandler.closeFilledJobs`: finds applications whose `Stage__c` changed to Hired (compared with `Trigger.oldMap`), sets `Status__c = 'Closed'` on those job openings, and runs one update.
+
+**How I tested it:**
+- Created a second QA Engineer application for Arjun: blocked with "This candidate has already applied for this job."
+- Moved Priya's Salesforce Developer application to Hired: a query on Job_Opening__c showed Salesforce Developer with Status__c = Closed.
+
+**Problem and fix:** No problems this time. The trigger and handler worked on the first run.
+
+**Bonus answers:**
+- Why does the trigger hold no logic? It only routes events to the handler, which keeps it thin, organized and reusable.
+- Why compare with oldMap? So the job closes only when the stage changes to Hired, not on every later save of a Hired record.
+
+**Key learning:** One trigger per object, logic in a handler, bulk-safe. Use Trigger.oldMap to detect real field changes.
