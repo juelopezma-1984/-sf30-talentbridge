@@ -211,3 +211,19 @@ Bonus (incident note for TalentBridge):
 - Why compare with oldMap? So the job closes only when the stage changes to Hired, not on every later save of a Hired record.
 
 **Key learning:** One trigger per object, logic in a handler, bulk-safe. Use Trigger.oldMap to detect real field changes.
+
+## Day 13: Prove It Works: Test Classes
+
+**Client need:** Salesforce won't deploy Apex to production without tests and at least 75% code coverage, and the client wants proof that the Day 12 trigger rules hold.
+
+**What I built:**
+- `ApplicationTriggerTest` (`@IsTest`, private) with a `@TestSetup` method `makeData()` that creates a test client, an open job (Min_Experience__c = 1), a candidate and one application
+- `blocksASecondApplicationForTheSameJob()`: inserts a second application with `Database.insert(again, false)` and asserts it fails with "already applied"
+- `hiringClosesTheJob()`: queries the setup application, updates a new `Application__c` with only its Id and `Stage__c = 'Hired'` inside `Test.startTest()`/`Test.stopTest()`, and asserts the job's `Status__c` is Closed
+- `handles200ApplicationsAtOnce()`: inserts 200 candidates and 200 applications and asserts 201 applications exist
+
+**How I tested it:** Test > New Run > ApplicationTriggerTest. All three methods passed (0 failures out of 3). Code coverage: ApplicationTrigger 100% (4/4), ApplicationTriggerHandler 95% (23/24).
+
+**Problem and fix:** Three hiccups. My first save of the test class failed with "Missing '<EOF>' at '@'", because a misplaced brace closed the class before the test methods; fixing the braces solved it. Then hiringClosesTheJob hit the expected "fields being inaccessible on Application__c" error. My first fix queried an application by Priya's name, which my @TestSetup data never creates, so it failed with "List has no rows for assignment to SObject". Querying the setup's application with LIMIT 1 and updating a new Application__c with only its Id and Stage__c made the test pass.
+
+**Key learning:** Write one test per rule plus a 200-record bulk test, and use Assert for results. Test data exists only during the test and is rolled back afterward.
