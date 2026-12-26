@@ -227,3 +227,26 @@ Bonus (incident note for TalentBridge):
 **Problem and fix:** Three hiccups. My first save of the test class failed with "Missing '<EOF>' at '@'", because a misplaced brace closed the class before the test methods; fixing the braces solved it. Then hiringClosesTheJob hit the expected "fields being inaccessible on Application__c" error. My first fix queried an application by Priya's name, which my @TestSetup data never creates, so it failed with "List has no rows for assignment to SObject". Querying the setup's application with LIMIT 1 and updating a new Application__c with only its Id and Stage__c made the test pass.
 
 **Key learning:** Write one test per rule plus a 200-record bulk test, and use Assert for results. Test data exists only during the test and is rolled back afterward.
+
+## Day 14: Break-Fix Lab: The Bulk Hire
+
+**Client need:** A teammate simplified closeFilledJobs. It worked for one hire, but marking all 150 load-test applications as Hired at once failed. Reproduce it, find the cause, fix it and add a test so it can't come back.
+
+**What I did:**
+- Replaced closeFilledJobs with the teammate's version (a SOQL query and `update job` inside the loop)
+- Ran the bulk update on the 150 `Load Test` applications in Anonymous Apex: `System.LimitException: Too many SOQL queries: 101`
+- Ran the Day 13 tests against the buggy code: 3 of 3 passed, because each one hires a single application
+- Found the two problems: a SOQL query inside the loop and a DML update inside the loop
+- Restored the Day 12 bulkified version (job Ids in a Set, one update)
+- Added `hiring150AtOnceClosesTheJob()`: 150 applications on one job, all set to Hired in one update between `Test.startTest()` and `Test.stopTest()` using fresh `new Application__c(Id, Stage__c = 'Hired')` records, then asserts the job's `Status__c` is Closed
+
+**How I tested it:** Test > New Run > ApplicationTriggerTest: all 4 tests pass, 95% coverage on ApplicationTriggerHandler. Reran the 150-record bulk update with the fix: it succeeded with 1 of 100 SOQL queries, 2 of 150 DML statements and 151 DML rows.
+
+**Problem and fix:** Three hiccups. Hiring all 150 load-test applications with the teammate's code failed with "System.LimitException: Too many SOQL queries: 101", because closeFilledJobs ran a query and an update for every hired application. Restoring the bulkified version first failed to save with "Missing '<EOF>' at '}'", because a spare closing brace was left behind; removing it fixed the save. Then my new 150-record test failed because it updated the applications it had just inserted; updating fresh `new Application__c(Id, Stage__c = 'Hired')` records made it pass.
+
+**Incident note (bonus):**
+- What failed: hiring 150 applications at once stopped with "Too many SOQL queries: 101".
+- Root cause: closeFilledJobs ran a SOQL query and an update inside the loop, one per hired application.
+- Prevention: hiring150AtOnceClosesTheJob hires 150 applications in one update, so any query or DML back in the loop fails the test before deploy.
+
+**Key learning:** A test suite that only hires one record can't catch a bulk bug. Keep SOQL and DML out of loops and test with 150+ records.
