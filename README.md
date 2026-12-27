@@ -250,3 +250,21 @@ Bonus (incident note for TalentBridge):
 - Prevention: hiring150AtOnceClosesTheJob hires 150 applications in one update, so any query or DML back in the loop fails the test before deploy.
 
 **Key learning:** A test suite that only hires one record can't catch a bulk bug. Keep SOQL and DML out of loops and test with 150+ records.
+
+## Day 15: Each Client Sees Only Its Own Jobs
+
+**Client need:** Nimbus Software and Orbit Fintech compete for the same candidates, so each client's hiring manager must see only their own company's jobs.
+
+**What I built:**
+- Job Opening org-wide default set to Private (Applications inherit access from their job)
+- Apex sharing reason "Hiring Manager" (`Hiring_Manager`) on Job Opening
+- Hiring Manager (`Hiring_Manager__c`) lookup to User on Account; Nimbus set to the Day 5 user, Orbit left empty
+- `JobSharing` class (`with sharing`): collects client Ids, looks up each client's hiring manager, builds Read shares with the Hiring Manager row cause, and inserts them with `Database.insert(shares, false)`
+
+**How I tested it:** Ran `JobSharing.shareWithHiringManagers` over all Job Openings in Execute Anonymous (2 SOQL queries, 1 DML, 2 share rows), then logged in as the Nimbus hiring manager and saw only Nimbus jobs (Java Lead, Salesforce Developer).
+
+**Problem and fix:** Apex Sharing Reasons didn't appear in Lightning's Object Manager, even with Job Opening set to Private. I switched to Salesforce Classic, created the Hiring_Manager reason under the object's Apex Sharing Reasons list, and switched back.
+
+**Bonus:** Reran the class "without sharing": as an admin nothing changed, because an admin already sees every record. "with sharing" limits code to what the running user can see, so it fits anything a user triggers; "without sharing" fits system jobs that must reach all data. Put "with sharing" back afterwards.
+
+**Key learning:** Shares made with an Apex sharing reason survive owner changes; manual shares don't. The share object only exists once the object is Private.
