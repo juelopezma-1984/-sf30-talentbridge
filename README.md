@@ -290,3 +290,25 @@ Bonus (incident note for TalentBridge):
 - The log survives because the exception is caught and the transaction ends normally; rethrowing it would roll back everything, the log included.
 
 **Key learning:** Catch only what you can handle, log details for developers, show users a clear message, and never swallow errors silently.
+
+## Day 17: Settings the Client Can Change
+
+**Client need:** The client wants to cap how many active applications one candidate can have, but isn't sure if the limit should be 1, 2 or 3, and expects to change it. Keeping it in code would need a developer for every change, so it lives in Custom Metadata.
+
+**What I built:**
+- Recruiting Setting custom metadata type (`Recruiting_Setting__mdt`) with Max Active Applications and Stale After Days, and a Default record (1 and 14)
+- `RecruitingSettings` class: reads the Default record once, caches it, and falls back to safe defaults (3 and 14) if the record is missing
+- `limitActiveApplications` in `ApplicationTriggerHandler`: counts each candidate's applications not in Hired or Rejected and blocks new ones over the limit, called in the trigger's before-insert block after `blockDuplicates`
+
+**How I tested it:**
+- Arjun Reddy, already active on QA Engineer, was blocked from a new application with "This candidate already has 2 active applications (limit 1)."
+- Raised the Default record's limit and applied again: allowed, with no code change
+- All 4 ApplicationTriggerTest tests pass; trigger 100%, handler 92%
+
+**Problem and fix:**
+- An application I created before saving the trigger change slipped past the limit; I retested with a new application, which was blocked as expected.
+- The new limit of 1 broke my Day 14 duplicate test, because its second application now hit the limit too. I fixed it by setting `RecruitingSettings.cached` to a high limit inside that test, which is what `@TestVisible` is for.
+
+**Bonus:** A constant needs a developer and a deployment for every change. Custom Setting values are data, so they don't travel with a deployment. Custom metadata records are metadata, so the Default record deploys from a test org to production with the code, and admins can still change it there without touching Apex.
+
+**Key learning:** Put numbers the business may change in custom metadata, and give the code a safe fallback.
