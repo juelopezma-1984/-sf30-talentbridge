@@ -268,3 +268,25 @@ Bonus (incident note for TalentBridge):
 **Bonus:** Reran the class "without sharing": as an admin nothing changed, because an admin already sees every record. "with sharing" limits code to what the running user can see, so it fits anything a user triggers; "without sharing" fits system jobs that must reach all data. Put "with sharing" back afterwards.
 
 **Key learning:** Shares made with an Apex sharing reason survive owner changes; manual shares don't. The share object only exists once the object is Private.
+
+## Day 16: When Things Go Wrong
+
+**Client need:** When something failed, users saw a red technical error and called the team. The client wants a clear message for users and a record of what happened for developers.
+
+**What I built:**
+- Error Log object (`Error_Log__c`), auto number LOG-{00000}, with Source, Severity (ERROR, WARN, INFO) and Message
+- `ApplicationException`, a custom exception for invalid input
+- `Logger` (`without sharing`), which saves the exception type, message and stack trace
+- `StageService` (`with sharing`): `moveAll(applicationIds, stage)` checks the stage against an allowed set, updates Applications, and on `DmlException` logs the error and returns 0
+
+**How I tested it:**
+- Called `moveAll` with "Interviewing": `ApplicationException` caught, message printed, nothing saved
+- Deleted a Load Test application and called `moveAll` with its Id: returned 0 and LOG-00001 appeared with Source StageService.moveAll, Severity ERROR and the stack trace
+
+**Problem and fix:** Updating an application I had just deleted threw a DmlException (ENTITY_IS_DELETED). StageService caught it, saved it to Error Log through Logger, and returned 0, so no red error reached the user and LOG-00001 kept the full stack trace.
+
+**Bonus:**
+- Logger is without sharing so a log always saves, whatever the running user can see.
+- The log survives because the exception is caught and the transaction ends normally; rethrowing it would roll back everything, the log included.
+
+**Key learning:** Catch only what you can handle, log details for developers, show users a clear message, and never swallow errors silently.
