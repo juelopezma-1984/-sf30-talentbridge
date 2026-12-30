@@ -312,3 +312,19 @@ Bonus (incident note for TalentBridge):
 **Bonus:** A constant needs a developer and a deployment for every change. Custom Setting values are data, so they don't travel with a deployment. Custom metadata records are metadata, so the Default record deploys from a test org to production with the code, and admins can still change it there without touching Apex.
 
 **Key learning:** Put numbers the business may change in custom metadata, and give the code a safe fallback.
+
+## Day 18: Work in the Background
+
+**Client need:** Recruiters want to call the most complete candidate profiles first. Scoring can take time, so it should run in the background instead of while the recruiter waits.
+
+**What I built:**
+- `Profile_Score__c` number field on `Candidate__c`
+- `CandidateScoringJob`, a Queueable class that scores email, phone, total experience and at least one application at 25 points each
+- After-insert logic in `CandidateTrigger` that enqueues the job with the new record Ids
+- `CandidateScoringJobTest` (passes; CandidateScoringJob and CandidateTrigger at 100% coverage)
+
+**How I tested it:** Enqueued the job from Execute Anonymous, watched it move from Queued to Completed in Setup > Apex Jobs, checked the scores, then created a candidate and saw the score appear a few seconds later. The test runs the job between `Test.startTest()` and `Test.stopTest()` so it finishes before the assert.
+
+**Problem and fix:** I expected my new candidate to score 50 for email and phone, but he scored 75. Instead of assuming a bug, I traced it: I had also filled in Total Experience, which adds 25 points. The job was doing exactly what I wrote, and my expectation was what needed fixing.
+
+**Key learning:** Queueable jobs keep slow work off the user's save. The trigger stays after insert only, because the job's own update would otherwise queue the job again in a loop.
