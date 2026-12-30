@@ -328,3 +328,20 @@ Bonus (incident note for TalentBridge):
 **Problem and fix:** I expected my new candidate to score 50 for email and phone, but he scored 75. Instead of assuming a bug, I traced it: I had also filled in Total Experience, which adds 25 points. The job was doing exactly what I wrote, and my expectation was what needed fixing.
 
 **Key learning:** Queueable jobs keep slow work off the user's save. The trigger stays after insert only, because the job's own update would otherwise queue the job again in a loop.
+
+## Day 19: Batch and Scheduled Apex
+
+**Client need:** Recruiters want applications that have gone quiet flagged automatically every night, without anyone running a report.
+
+**What I built:**
+- `Is_Stale__c` checkbox on `Application__c`
+- `StaleApplicationBatch`, a class that implements both `Database.Batchable` and `Schedulable`. `start()` reads Stale After Days from the Day 17 Recruiting Setting and queries active applications (not Hired or Rejected) not modified since the cutoff; `execute()` flags them in chunks of 200; `finish()` logs completion
+- A nightly schedule, "Nightly stale application check", with cron `0 0 2 * * ?`
+
+**How I tested it:** Set Stale After Days to 0, ran `Database.executeBatch(new StaleApplicationBatch(), 200)` from Execute Anonymous, confirmed the batch completed in Apex Jobs and active applications were flagged, then set Stale After Days back to 14 and scheduled the job with `System.schedule`. Scheduled Jobs shows the next run at 2:00 AM.
+
+**Problem and fix:** Scheduled Jobs showed the first run on Dec 31 at 2:00 AM while it was still Dec 29 evening for me. A cron expression runs in the time zone of the user who schedules it, and my Salesforce user is set to India time, as the challenge asked, so the job runs at 2 AM India time. In a real org, set the scheduling user's time zone to the client's before calling `System.schedule`, then check Next Scheduled Run.
+
+**Bonus:** `0 0 2 * * ?` = second 0, minute 0, hour 2, every day of the month, every month, no specific weekday. Every weekday at 7 AM is `0 0 7 ? * MON-FRI`.
+
+**Key learning:** Batch Apex processes large data in chunks, and a scheduled job always runs on someone's clock, so check whose.
