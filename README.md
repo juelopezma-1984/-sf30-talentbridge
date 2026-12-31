@@ -345,3 +345,24 @@ Bonus (incident note for TalentBridge):
 **Bonus:** `0 0 2 * * ?` = second 0, minute 0, hour 2, every day of the month, every month, no specific weekday. Every weekday at 7 AM is `0 0 7 ? * MON-FRI`.
 
 **Key learning:** Batch Apex processes large data in chunks, and a scheduled job always runs on someone's clock, so check whose.
+
+## Day 20: Talking to Other Systems
+
+**Client need:** Candidates give an Indian PIN code but often mistype their city. The client wants city and state looked up from the public India Post PIN code service instead.
+
+**What I built:**
+- `PIN_Code__c`, `City__c` and `State__c` fields on `Candidate__c`
+- Remote Site Setting `PostalPinCode` for https://api.postalpincode.in
+- `PinCodeService`: an HTTP GET to the PIN code service, parsed with `JSON.deserializeUntyped`, returning District as the city and State; throws `PinCodeException` for a non-200 reply or no PostOffice
+- `PinCodeServiceTest` with an `HttpCalloutMock` that takes its reply body as a parameter, with tests `returnsCityAndState` and `unknownPinThrows` (bonus)
+
+**How I tested it:**
+- Looked up 500081 in Execute Anonymous: Hyderabad, Telangana
+- Saved it on candidate Arjun Reddy with PIN 500081, making the callout before the update, since Salesforce refuses a callout after unsaved changes
+- Both tests pass; PinCodeService coverage 94% (17/18)
+
+**Problem and fix:** The first test passed, but PinCodeService was only at 88% coverage; the missing lines were the unknown-PIN error path. I made the mock take its reply as a parameter, added a test where the service returns no post office and asserted `PinCodeException`, and coverage went to 94%.
+
+**Bonus:** Named Credentials keep the password or API key in Setup instead of in code, so admins can change it without a deploy; Remote Site Settings only allow the address.
+
+**Key learning:** Test the failure paths, not only the happy one; a mock makes both easy.
